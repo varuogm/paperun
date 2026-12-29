@@ -721,8 +721,14 @@ get('audio').onclick = () => {
   get('audio').blur();
   sound.play(mode === 'playing' && !muted);
 };
-get('info').onclick = () => showPanel('help');
-get('start').onclick = () => startRoute(trips.defaultId);
+get('info').onclick = () => {
+  void sound.unlock();
+  showPanel('help');
+};
+get('start').onclick = () => {
+  void sound.unlock();
+  startRoute(trips.defaultId);
+};
 get('stop').onclick = () => {
   if (mode === 'playing') showPanel('paused');
 };

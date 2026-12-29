@@ -36,6 +36,13 @@ const sound = (() => {
     air.start();
   }
 
+  function unlock() {
+    if (!window.AudioContext) return Promise.resolve(false);
+    if (!audio) initialize();
+    if (!audio) return Promise.resolve(false);
+    return audio.state === 'suspended' ? audio.resume() : Promise.resolve();
+  }
+
   function play(enabled, restart = false) {
     if (!enabled || restart) silenceVoice();
     if (!window.AudioContext) return;
@@ -43,7 +50,7 @@ const sound = (() => {
     if (enabled && !audio) initialize();
     if (!audio) return;
     running = enabled;
-    if (enabled && audio.state === 'suspended') audio.resume();
+    if (enabled && audio.state === 'suspended') void audio.resume();
     master.gain.setTargetAtTime(enabled ? .82 : 0, audio.currentTime, .016);
     nextBeat = audio.currentTime + .06;
     nextUpdate = 0;
@@ -77,7 +84,7 @@ const sound = (() => {
   function say(resident, mood, onEnd) {
     if (!window.AudioContext) return 0;
     if (!audio) initialize();
-    if (audio.state === 'suspended') audio.resume();
+    if (!audio) return 0;
     silenceVoice();
     const source = audio.createBufferSource();
     source.buffer = voiceBuffer(resident, mood);
@@ -97,6 +104,13 @@ const sound = (() => {
     };
     source.start(start);
     return source.buffer.duration;
+  }
+
+  function sayAsync(resident, mood, onEnd) {
+    return unlock().then(() => {
+      if (!audio) return 0;
+      return say(resident, mood, onEnd);
+    }).catch(() => 0);
   }
 
   function voiceLevel() {
@@ -241,5 +255,5 @@ const sound = (() => {
     });
   }
 
-  return {play, ride, launch, eventCue, streetCue, landing, passBy, say, silenceVoice, voiceLevel};
+  return {play, unlock, ride, launch, eventCue, streetCue, landing, passBy, say, sayAsync, silenceVoice, voiceLevel};
 })();

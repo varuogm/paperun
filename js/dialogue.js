@@ -29,10 +29,13 @@ const dialogue = (() => {
         button.onclick = () => {
           if (button.getAttribute('aria-pressed') === 'true') {
             sound.silenceVoice();
+            button.setAttribute('aria-pressed', 'false');
             return;
           }
           const clear = () => button.setAttribute('aria-pressed', 'false');
-          if (sound.say(resident, mood, clear)) button.setAttribute('aria-pressed', 'true');
+          sound.sayAsync(resident, mood, clear).then(duration => {
+            if (duration > 0) button.setAttribute('aria-pressed', 'true');
+          });
         };
         container.appendChild(button);
       }
@@ -41,10 +44,11 @@ const dialogue = (() => {
   setupPreview();
 
   function preview(muted) {
-    const disabled = muted || !window.AudioContext;
+    const disabled = !window.AudioContext;
     for (const button of document.querySelectorAll('#voice-buttons button')) button.disabled = disabled;
     document.getElementById('voice-tip').textContent = !window.AudioContext ? 'Audio unavailable in this browser.'
-      : muted ? 'Turn on sound in the main menu to preview.' : 'Tap a mood to hear the recording.';
+      : 'Tap a mood to hear the recording.';
+    void muted;
   }
 
   function measure() {
